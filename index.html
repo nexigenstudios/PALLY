@@ -4080,8 +4080,20 @@ async function applyPromo(code) {
 
 // ─────────────── PAYMENT CHOICE / UPI ───────────────
 let _upi=null; // {id,name}, set by admin in settings/payment
-const UPI_APPS={gpay:{label:'Google Pay',pkg:'com.google.android.apps.nbu.paisa.user',ios:'tez://upi/pay?'},
-  phonepe:{label:'PhonePe',pkg:'com.phonepe.app',ios:'phonepe://pay?'}};
+// icon: optional path to an official logo image from the app's brand kit; blank shows a lettered tile
+const UPI_APPS={
+  gpay:{label:'Google Pay',pkg:'com.google.android.apps.nbu.paisa.user',ios:'tez://upi/pay?',tile:'G',color:'#1a73e8',icon:''},
+  phonepe:{label:'PhonePe',pkg:'com.phonepe.app',ios:'phonepe://pay?',tile:'Pe',color:'#5f259f',icon:''},
+  paytm:{label:'Paytm',pkg:'net.one97.paytm',ios:'paytmmp://pay?',tile:'Pt',color:'#012a72',icon:''},
+  bhim:{label:'BHIM',pkg:'in.org.npci.upiapp',ios:'bhim://upi/pay?',tile:'B',color:'#e8730c',icon:''},
+  amazon:{label:'Amazon Pay',pkg:'in.amazon.mShop.android.shopping',tile:'A',color:'#232f3e',icon:''},
+  cred:{label:'CRED',pkg:'com.dreamplug.androidapp',tile:'C',color:'#111111',icon:''},
+  navi:{label:'Navi',pkg:'com.naviapp',tile:'N',color:'#0f7a5a',icon:''},
+  supermoney:{label:'super.money',pkg:'money.super.payments',tile:'S',color:'#6d28d9',icon:''},
+  mobikwik:{label:'MobiKwik',pkg:'com.mobikwik_new',tile:'M',color:'#0369a1',icon:''}
+};
+const isIOS=()=>/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+window.addEventListener('popstate',()=>document.getElementById('pay-choice')?.remove());
 async function loadUpi(){
   try{
     const{db,doc,getDoc}=window._fb;
@@ -4091,23 +4103,33 @@ async function loadUpi(){
 }
 function openPayChoice(){
   document.getElementById('pay-choice')?.remove();
-  const btn='display:block;width:100%;padding:15px;margin-top:10px;border-radius:50px;font-weight:800;border:1.5px solid #8f0f1f;';
+  const tiles=Object.entries(UPI_APPS).filter(([,x])=>!isIOS()||x.ios).map(([k,x])=>`
+    <button data-m="${k}" style="background:#fff;border:1px solid #f0e4e5;border-radius:20px;padding:14px 4px;box-shadow:0 4px 14px rgba(143,15,31,.07);display:flex;flex-direction:column;align-items:center;gap:8px;">
+      ${x.icon?`<img src="${x.icon}" alt="" style="width:52px;height:52px;border-radius:16px;object-fit:contain;">`
+        :`<span style="width:52px;height:52px;border-radius:16px;background:${x.color};color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;">${x.tile}</span>`}
+      <span style="font-size:12px;font-weight:700;color:#2a1618;">${x.label}</span></button>`).join('');
   const w=document.createElement('div');
   w.id='pay-choice';
-  w.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;';
-  w.innerHTML=`<div style="background:#fff;color:#2a1618;width:100%;max-width:420px;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;">
-    <div style="font-size:18px;font-weight:800;">How will you pay?</div>
-    <button data-m="gpay" style="${btn}background:#8f0f1f;color:#fff;">Google Pay</button>
-    <button data-m="phonepe" style="${btn}background:#5f259f;border-color:#5f259f;color:#fff;">PhonePe</button>
-    <button data-m="cash" style="${btn}background:#fff;color:#8f0f1f;">Cash on Pickup</button>
-    <button data-m="" style="margin-top:12px;background:none;border:none;color:#8a6a6c;font-weight:700;">Cancel</button></div>`;
-  const sync=()=>w.querySelectorAll('[data-m="gpay"],[data-m="phonepe"]').forEach(b=>{b.disabled=!_upi;b.style.opacity=_upi?'1':'.4';});
-  sync(); loadUpi().then(sync); // sheet appears at once; UPI buttons enable when the ID arrives
+  w.style.cssText='position:fixed;inset:0;z-index:100000;background:#fbf7f7;overflow-y:auto;';
+  w.innerHTML=`<div style="max-width:480px;margin:0 auto;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));">
+    <div style="background:linear-gradient(135deg,#8f0f1f,#d6283a);color:#fff;padding:calc(16px + env(safe-area-inset-top,0px)) 20px 26px;border-radius:0 0 28px 28px;">
+      <button data-m="" aria-label="Back" style="background:rgba(255,255,255,.18);border:none;color:#fff;width:38px;height:38px;border-radius:50%;font-size:20px;">←</button>
+      <div style="margin-top:14px;font-size:13px;font-weight:700;opacity:.85;">Amount to pay</div>
+      <div style="font-size:36px;font-weight:900;">${document.getElementById('summary-total').textContent}</div>
+    </div>
+    <div style="padding:20px 16px;">
+      <div style="font-size:15px;font-weight:800;color:#2a1618;margin-bottom:12px;">Pay with a UPI app</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;">${tiles}</div>
+      <p id="upi-off" style="display:none;font-size:13px;color:#8a6a6c;margin-top:10px;">UPI is not available right now.</p>
+      <button data-m="cash" style="width:100%;margin-top:20px;padding:16px;border-radius:18px;background:#fff;border:1.5px solid #8f0f1f;color:#8f0f1f;font-size:15px;font-weight:800;">💵 Cash on Pickup</button>
+    </div></div>`;
+  const sync=()=>w.querySelectorAll('button[data-m]').forEach(b=>{if(!UPI_APPS[b.dataset.m])return;b.disabled=!_upi;b.style.opacity=_upi?'1':'.4';});
+  sync(); loadUpi().then(()=>{sync();w.querySelector('#upi-off').style.display=_upi?'none':'block';});
   w.onclick=e=>{
     const b=e.target.closest('button');
-    if(!b&&e.target!==w)return;
+    if(!b)return;
     w.remove();
-    if(b&&b.dataset.m)placeOrder(b.dataset.m);
+    if(b.dataset.m)placeOrder(b.dataset.m);
   };
   document.body.appendChild(w);
 }
@@ -4127,7 +4149,7 @@ function showUpiPay(method,amount,ids){
   if(!app||!_upi)return;
   const am=amount.toFixed(2);
   const q='pa='+_upi.id+'&pn='+encodeURIComponent(_upi.name)+'&am='+am+'&cu=INR&tn='+encodeURIComponent('Order '+ids);
-  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const ios=isIOS();
   // App-specific links only, never plain upi:// (WhatsApp etc. can claim that)
   const url=ios?app.ios+q:'intent://pay?'+q+'#Intent;scheme=upi;package='+app.pkg+';end';
   const link=document.getElementById('upi-pay-link');
