@@ -2761,9 +2761,13 @@ body { background: var(--prem-bg) !important; }
 <div class="modal-overlay" id="success-modal">
   <div class="glass-heavy rounded-2xl p-7 w-full max-w-sm mx-4 text-center border border-white/50 shadow-2xl" onclick="event.stopPropagation()">
     <div class="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mx-auto mb-4"><span class="material-symbols-outlined fill-icon text-green-600" style="font-size:36px">check_circle</span></div>
-    <h2 class="text-2xl font-extrabold mb-1">Order Placed!</h2>
+    <h2 class="text-2xl font-extrabold mb-1">Order Confirmed!</h2>
     <p class="text-primary font-bold font-mono mb-1 text-sm" id="success-order-id"></p>
     <p class="text-secondary text-sm mb-5">Your order is being prepared. You'll be notified when it's ready for pickup.</p>
+    <div id="upi-pay-box" style="display:none;margin-bottom:12px;">
+      <a id="upi-pay-link" href="#" style="display:block;padding:14px;border-radius:50px;background:#15803d;color:#fff;font-weight:800;"></a>
+      <p id="upi-pay-id" class="text-secondary" style="font-size:12px;margin-top:6px;user-select:all;"></p>
+    </div>
     <button onclick="document.getElementById('success-modal').classList.remove('open');nav('orders')" class="w-full py-3.5 bg-primary-container text-white rounded-full font-bold btn mb-2">Track My Order</button>
     <button onclick="document.getElementById('success-modal').classList.remove('open');nav('home')" class="w-full py-2.5 text-primary font-semibold btn text-sm">Continue Shopping</button>
   </div>
@@ -4191,9 +4195,48 @@ async function applyPromo(code) {
   }catch(e){setMsg('Error checking promo. Try again.','#ba1a1a');}
 }
 
+// ─────────────── PAYMENT CHOICE / UPI ───────────────
+let _upi=null; // {id,name}, set by admin in settings/payment
+async function openPayChoice(){
+  _upi=null;
+  try{
+    const{db,doc,getDoc}=window._fb;
+    const d=(await getDoc(doc(db,'settings','payment'))).data()||{};
+    if(d.upiId)_upi={id:d.upiId,name:d.upiName||'Santhom Store'};
+  }catch(e){console.error('UPI settings:',e);}
+  document.getElementById('pay-choice')?.remove();
+  const btn='display:block;width:100%;padding:15px;margin-top:10px;border-radius:50px;font-weight:800;border:1.5px solid #8f0f1f;';
+  const w=document.createElement('div');
+  w.id='pay-choice';
+  w.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center;';
+  w.innerHTML=`<div style="background:#fff;color:#2a1618;width:100%;max-width:420px;border-radius:24px 24px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px));text-align:center;">
+    <div style="font-size:18px;font-weight:800;">How will you pay?</div>
+    <button data-m="cash" style="${btn}background:#fff;color:#8f0f1f;">Cash on Pickup</button>
+    <button data-m="upi" ${_upi?'':'disabled'} style="${btn}background:#8f0f1f;color:#fff;${_upi?'':'opacity:.4;'}">${_upi?'Pay by UPI':'UPI not available right now'}</button>
+    <button data-m="" style="margin-top:12px;background:none;border:none;color:#8a6a6c;font-weight:700;">Cancel</button></div>`;
+  w.onclick=e=>{
+    const b=e.target.closest('button');
+    if(!b&&e.target!==w)return;
+    w.remove();
+    if(b&&b.dataset.m)placeOrder(b.dataset.m);
+  };
+  document.body.appendChild(w);
+}
+function showUpiPay(isUpi,amount,ids){
+  const box=document.getElementById('upi-pay-box');
+  box.style.display=isUpi&&_upi?'block':'none';
+  if(!isUpi||!_upi)return;
+  const am=amount.toFixed(2);
+  const url='upi://pay?pa='+_upi.id+'&pn='+encodeURIComponent(_upi.name)+'&am='+am+'&cu=INR&tn='+encodeURIComponent('Order '+ids);
+  document.getElementById('upi-pay-link').href=url;
+  document.getElementById('upi-pay-link').textContent='Pay ₹'+am+' with UPI';
+  document.getElementById('upi-pay-id').textContent='UPI ID: '+_upi.id;
+  if(amount>0)setTimeout(()=>{window.location.href=url;},300); // opens the phone's UPI app chooser
+}
+
 // ─────────────── PLACE ORDER ───────────────
 let _orderInFlight = false;
-async function placeOrder() {
+async function placeOrder(method) {
   if(_orderInFlight){return;}
   if(cart.length===0){showToast('Add items to cart first!');return;}
   if(!window._currentUser){pendingAction=placeOrder;openAuth('Sign in to place your order');return;}
@@ -4202,7 +4245,7 @@ async function placeOrder() {
   const name=document.getElementById('d-name')?.value.trim();
   const phone=document.getElementById('d-phone')?.value.trim();
   const notes=document.getElementById('d-notes')?.value.trim()||'';
-  const payment='Cash on Pickup';
+  const payment=method==='upi'?'UPI (unverified)':'Cash on Pickup';
 
   // Always store pickup for this store
   const pickupMode=true;
@@ -4215,8 +4258,8 @@ async function placeOrder() {
     pickupLocationName=roomDeliverySettings.pickupLocation||'Store Counter';
   }
 
-  if(!name){showToast('Please enter your name');return;}
-  if(!phone){showToast('Please enter your phone number');return;}
+  if(!name||!phone){showToast(!name?'Please enter your name':'Please enter your phone number');_orderInFlight=false;if(window._resetSlideToOrder)window._resetSlideToOrder();return;}
+  if(method!=='cash'&&method!=='upi'){_orderInFlight=false;if(window._resetSlideToOrder)window._resetSlideToOrder();openPayChoice();return;}
 
   const sub=cart.reduce((s,c)=>s+c.price*c.qty,0);
   let disc=0;
@@ -4366,6 +4409,7 @@ async function placeOrder() {
   if(_placed.length>1) setTimeout(()=>showToast('Meat is delivered on its own date, so it was placed as a separate order'),400);
   document.getElementById('success-modal').classList.add('open');
   confettiBurst();
+  showUpiPay(method==='upi', _placed.reduce((n,g)=>n+g.total,0), _placed.map(g=>g.id).join(' '));
 
   // ── Lucky Draw enrollment: fires on every order, reads campaign directly from
   //    Firestore so it works even if the user never saw the banner (e.g. ordered
