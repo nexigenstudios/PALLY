@@ -663,6 +663,9 @@ body{background:var(--cream);color:var(--ink);}
 .ss-product-bottom{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-top:auto;}
 .ss-price{font-size:16px;font-weight:800;color:var(--green-dark);white-space:nowrap;font-family:'Plus Jakarta Sans',sans-serif;}
 .ss-price small{color:var(--muted);font-size:11px;font-weight:500;}
+.ss-mrp{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;line-height:1.4;}
+.ss-mrp s{color:var(--muted);}
+.ss-mrp b{color:#16a34a;font-weight:800;}
 .ss-low{font-size:9.5px;color:#dc2626;font-weight:700;margin-top:2px;}
 .ss-add-btn{
   border:0;border-radius:var(--radius-pill);
@@ -840,6 +843,12 @@ body{background:var(--cream);color:var(--ink);}
 .pdp-hero{position:relative;height:min(44vh,360px);background:#fbfcf8;}
 .pdp-hero img{width:100%;height:100%;object-fit:contain;mix-blend-mode:multiply;}
 .pdp-round{position:absolute;top:12px;width:42px;height:42px;border-radius:50%;border:0;display:grid;place-items:center;background:rgba(255,255,255,.85);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.12);z-index:2;}
+.pdp-gal{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;}
+.pdp-gal::-webkit-scrollbar{display:none;}
+.pdp-gal img{flex:0 0 100%;scroll-snap-align:start;}
+.pdp-dots{position:absolute;left:0;right:0;bottom:4px;display:flex;justify-content:center;pointer-events:none;}
+.pdp-dots button{pointer-events:auto;width:18px;height:18px;border:0;padding:0;background:radial-gradient(circle,#c9c9c9 3.5px,transparent 4px);}
+.pdp-dots button.sel{background:radial-gradient(circle,#8f0f1f 4px,transparent 4.5px);}
 .pdp-badge{position:absolute;right:14px;bottom:12px;background:#e2f8e3;color:#21843d;border-radius:30px;padding:5px 11px;font-size:11px;font-weight:800;}
 .pdp-badge.oos{background:#fef2f2;color:#dc2626;}
 .pdp-info{position:relative;margin:0 10px 12px;background:#fff;border-radius:22px;padding:16px 16px 18px;}
@@ -3216,7 +3225,7 @@ function subscribeProducts() {
             const price=cardEffectivePrice(p,selW);
             const unit=selW||p.unit;
             const low=(p.stock??0)<=5&&(p.stock??0)>0&&!oos;
-            priceEl.innerHTML=`₹${price}${unit?` <small>/ ${unit}</small>`:''}${low?`<div class="ss-low">${p.stock} left!</div>`:''}`;
+            priceEl.innerHTML=cardPriceHtml(p,price,unit,low);
           }
           // Action button
           refreshCardAction(pid);
@@ -3611,12 +3620,25 @@ function cardSelectWeight(id, w, event) {
     if(priceEl){
       const price=cardEffectivePrice(p,w);
       const oos=(p.stock??0)<=0, low=(p.stock??0)<=5&&(p.stock??0)>0&&!oos;
-      priceEl.innerHTML=`₹${price}<small> / ${w}</small>${low?`<div class="ss-low">${p.stock} left!</div>`:''}`;
+      priceEl.innerHTML=cardPriceHtml(p,price,w,low);
     }
     // Update action button
     const actWrap=card.querySelector('.ss-card-action');
     if(actWrap){actWrap.innerHTML=cardActionHtml(p,w);}
   });
+}
+// Outer (crossed-out) price and % off for the price currently shown.
+function offInfo(p,price){
+  if(p.weightBased){
+    const pct=Number(p.discountPct)||0;
+    return (pct>=1&&pct<100)?{off:Math.round(pct),mrp:Math.round(price*100/(100-pct))}:null;
+  }
+  const off=p.mrp>p.price?Math.round((1-p.price/p.mrp)*100):0;
+  return off>0?{off,mrp:p.mrp}:null;
+}
+function cardPriceHtml(p,price,unit,low){
+  const o=offInfo(p,price);
+  return `₹${price}${unit?` <small>/ ${unit}</small>`:''}${o?`<div class="ss-mrp"><s>₹${o.mrp}</s><b>${o.off}% OFF</b></div>`:''}${low?`<div class="ss-low">${p.stock} left!</div>`:''}`;
 }
 function cardEffectivePrice(p,w){
   if(!p.weightBased||!p.pricePerKg) return p.price;
@@ -3688,7 +3710,7 @@ function productCard(p, eager) {
     <h3>${p.name}</h3>
     ${wchipsHtml}
     <div class="ss-product-bottom">
-      <div class="ss-price">₹${displayPrice}${priceUnit?` <small>/ ${priceUnit}</small>`:''}${low?`<div class="ss-low">${p.stock} left!</div>`:''}</div>
+      <div class="ss-price">${cardPriceHtml(p,displayPrice,priceUnit,low)}</div>
       <div class="ss-card-action" onclick="event.stopPropagation()">${action}</div>
     </div>
   </article>`;
@@ -3769,13 +3791,6 @@ function pdpSelectWeight(id,w){
       el.classList.toggle('sel',el.dataset.w===w);
     });
   }
-  // Update price label in PDP info area
-  const priceEl=document.getElementById('pdp-wprice-'+id);
-  if(priceEl){
-    const p=pdpProduct(id); if(!p)return;
-    const price=pdpEffectivePrice(p);
-    priceEl.textContent='₹'+price;
-  }
   // Sync back to product card chips
   const card=document.querySelector(`.ss-product[data-id="${id}"]`);
   if(card){
@@ -3787,7 +3802,7 @@ function pdpSelectWeight(id,w){
     if(priceElCard&&p){
       const price=cardEffectivePrice(p,w);
       const oos=(p.stock??0)<=0, low=(p.stock??0)<=5&&(p.stock??0)>0&&!oos;
-      priceElCard.innerHTML=`₹${price}<small> / ${w}</small>${low?`<div class="ss-low">${p.stock} left!</div>`:''}`;
+      priceElCard.innerHTML=cardPriceHtml(p,price,w,low);
     }
     const actWrap=card.querySelector('.ss-card-action');
     if(actWrap&&p){actWrap.innerHTML=cardActionHtml(p,w);}
@@ -3801,21 +3816,32 @@ function pdpBarHtml(p){
   const ex=cart.find(c=>c.cartKey===cartKey||(c.id===p.id&&!p.weightBased));
   const qty=ex?ex.qty:0;
   const price=pdpEffectivePrice(p);
-  const off=(p.mrp&&p.mrp>p.price&&!p.weightBased)?Math.round((1-p.price/p.mrp)*100):0;
+  const o=offInfo(p,price);
   const selWLabel=selW?` • ${selW}`:'';
   const act=oos?`<button class="pdp-add" disabled>Unavailable</button>`
     :qty>0?`<div class="pdp-step"><button class="btn" onclick="pdpStep('${p.id}',-1,'${selW||''}')" aria-label="Decrease"><span class="material-symbols-outlined">remove</span></button><span>${qty}</span><button class="btn" onclick="pdpStep('${p.id}',1,'${selW||''}')" aria-label="Increase"><span class="material-symbols-outlined">add</span></button></div>`
     :`<button class="pdp-add btn" onclick="pdpAdd('${p.id}')">ADD</button>`;
   return `<div class="pdp-bar-l"><div class="pdp-bar-sub">${_pa(p.name)}${selWLabel}</div>
-    <div class="pdp-bar-price" id="pdp-wprice-${p.id}">₹${price}${off?`<s>₹${p.mrp}</s><span class="pdp-off">${off}% OFF</span>`:''}</div></div>${act}`;
+    <div class="pdp-bar-price" id="pdp-wprice-${p.id}">₹${price}${o?`<s>₹${o.mrp}</s><span class="pdp-off">${o.off}% OFF</span>`:''}</div></div>${act}`;
 }
+// Main image plus any extra ones, swipeable with dots underneath.
+function pdpGalleryHtml(p,src,fb){
+  const imgs=[src,...(p.extraImages||[])];
+  const tags=imgs.map(u=>`<img src="${_pa(u)}" alt="${_pa(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fb}'">`).join('');
+  if(imgs.length<2)return tags;
+  return `<div class="pdp-gal" onscroll="pdpGalDots(this)">${tags}</div><div class="pdp-dots">${imgs.map((u,n)=>`<button class="${n?'':'sel'}" onclick="pdpGalTo(this,${n})" aria-label="Image ${n+1}"></button>`).join('')}</div>`;
+}
+function pdpGalTo(btn,n){const g=btn.parentNode.previousElementSibling;g.scrollTo({left:n*g.clientWidth,behavior:'smooth'});}
+function pdpGalDots(g){const n=Math.round(g.scrollLeft/g.clientWidth);[...g.nextElementSibling.children].forEach((d,i)=>d.classList.toggle('sel',i===n));}
+// the inline handlers need these on window
+Object.assign(window,{pdpGalTo,pdpGalDots});
 function pdpSlideHtml(p){
   const fb=catFallback(p.category), src=p.imageUrl||fb, stock=p.stock??0, oos=stock<=0, low=!oos&&stock<=5;
   return `<div class="pdp-slide" data-id="${p.id}"><div class="pdp-card">
     <button class="pdp-round" style="left:12px" onclick="closeProduct()" aria-label="Close"><span class="material-symbols-outlined">keyboard_arrow_down</span></button>
     <button class="pdp-round" style="right:12px" onclick="pdpShare('${p.id}')" aria-label="Share"><span class="material-symbols-outlined" style="font-size:22px">ios_share</span></button>
     <div class="pdp-scroll">
-      <div class="pdp-hero"><img src="${_pa(src)}" alt="${_pa(p.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fb}'">
+      <div class="pdp-hero">${pdpGalleryHtml(p,src,fb)}
         <span class="pdp-badge${oos?' oos':''}">${oos?'Out of Stock':_pa(p.badge||'Fresh')}</span></div>
       <div class="pdp-info">
         ${p.category?`<button class="pdp-explore" onclick="pdpExplore('${p.id}')">Explore all ${_pa(p.category)} items<span class="material-symbols-outlined" style="font-size:20px">chevron_right</span></button>`:''}
