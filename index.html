@@ -2024,6 +2024,42 @@ body { background: var(--prem-bg) !important; }
 })();
 </script>
 
+<style>
+.co-bar{position:fixed;bottom:0;left:0;right:0;z-index:100;background:#fff;border-top:1px solid #e8e8e8;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));}
+.co-bar-in{max-width:600px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+.co-small{font-size:12px;color:#777;margin:0;}
+.co-amt{font-size:22px;font-weight:900;color:#0d0f0e;}
+.co-btn{background:#8f0f1f;color:#fff;border:0;border-radius:50px;padding:14px 34px;font-size:15px;font-weight:800;cursor:pointer;}
+.co-btn:disabled{opacity:.6;}
+.co-btn[hidden],.co-card[hidden]{display:none;}
+.co-wrap{max-width:600px;margin:0 auto;padding:14px 16px 120px;}
+.co-back{width:36px;height:36px;border:0;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+.co-opt{display:flex;align-items:center;gap:12px;background:#fff;border-radius:12px;padding:16px;margin-bottom:8px;font-weight:700;cursor:pointer;}
+.co-opt input{accent-color:#8f0f1f;width:18px;height:18px;}
+.co-card{background:#fff;border-radius:12px;padding:20px;text-align:center;}
+#co-qr{width:232px;margin:12px auto;padding:16px;background:#fff;}
+.co-apps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 8px;}
+.co-apps a{border:1.5px solid #8f0f1f;border-radius:10px;padding:12px 6px;color:#8f0f1f;font-weight:700;text-decoration:none;}
+.py{padding-bottom:140px;color:#111;}
+.py span[lang="ml"]:not(.material-symbols-outlined),.py small{display:block;font-weight:500;color:#444;}
+.py-back{font-size:17px;font-weight:700;border:2px solid #ccc;border-radius:50px;background:#fff;padding:10px 20px;}
+.py-back span[lang="ml"]{display:inline!important;}
+.py h1{font-size:28px;font-weight:800;margin:20px 0 16px;line-height:1.3;}
+.py h1 span{font-size:19px;}
+.py-opt{display:flex;align-items:center;gap:14px;border:3px solid #ddd;border-radius:18px;padding:20px 16px;margin-bottom:14px;cursor:pointer;}
+.py-opt:has(input:checked){border-color:#8f0f1f;background:#fff1f0;}
+.py-opt input{width:28px;height:28px;flex-shrink:0;accent-color:#8f0f1f;}
+.py-opt .material-symbols-outlined{font-size:40px;color:#8f0f1f;}
+.py-opt b{font-size:21px;}.py-opt small{font-size:16px;}
+.py-qr{text-align:center;font-size:18px;font-weight:700;margin-top:22px;}
+.py-qr[hidden]{display:none;}
+.py-amt{font-size:48px;font-weight:900;color:#8f0f1f;}
+.py-qr ol{list-style:decimal;text-align:left;padding-left:26px;margin-top:18px;}
+.py-qr li{margin-bottom:14px;}
+.py+.co-bar .co-btn{font-size:19px;padding:18px 26px;}
+.py+.co-bar .co-small{font-size:15px;}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body class="bg-background text-on-surface overflow-x-hidden">
 
@@ -2535,136 +2571,45 @@ body { background: var(--prem-bg) !important; }
 
   </div>
 
-  <!-- Fixed Slide to Order bar -->
-  <div id="cart-slide-pay" style="position:fixed;bottom:0;left:0;right:0;z-index:100;background:rgba(255,255,255,.85);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid rgba(143,15,31,.12);box-shadow:0 -4px 24px rgba(143,15,31,.12);display:none;">
-    <!-- Slide-to-order track -->
-    <div id="sto-track" style="position:relative;height:58px;background:linear-gradient(135deg,rgba(143,15,31,.92) 0%,rgba(214,40,58,.88) 100%);border-radius:50px;overflow:hidden;user-select:none;touch-action:none;border:1.5px solid rgba(255,255,255,.18);box-shadow:0 4px 20px rgba(143,15,31,.35),inset 0 1px 0 rgba(255,255,255,.2);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);">
-      <!-- shimmer sweep -->
-      <div style="position:absolute;inset:0;border-radius:50px;background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,.18) 50%,transparent 100%);background-size:200% 100%;animation:slideShimmer 2.4s ease-in-out infinite;pointer-events:none;"></div>
-      <!-- label -->
-      <div id="sto-label" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:6px;pointer-events:none;">
-        <span class="material-symbols-outlined" style="font-size:17px;color:rgba(255,255,255,.6);animation:arrowPulse 1.2s ease-in-out infinite;">chevron_right</span>
-        <span class="material-symbols-outlined" style="font-size:17px;color:rgba(255,255,255,.8);animation:arrowPulse 1.2s ease-in-out infinite;animation-delay:.15s;">chevron_right</span>
-        <span style="font-size:15px;font-weight:800;color:#fff;letter-spacing:.3px;font-family:'Plus Jakarta Sans',sans-serif;">Slide to Order &nbsp;·&nbsp; <span id="slide-pay-total">₹0</span></span>
-        <span class="material-symbols-outlined" style="font-size:17px;color:rgba(255,255,255,.8);animation:arrowPulse 1.2s ease-in-out infinite;animation-delay:.3s;">chevron_right</span>
-        <span class="material-symbols-outlined" style="font-size:17px;color:rgba(255,255,255,.6);animation:arrowPulse 1.2s ease-in-out infinite;animation-delay:.45s;">chevron_right</span>
-      </div>
-      <!-- thumb handle -->
-      <div id="sto-thumb" style="position:absolute;top:4px;left:4px;width:50px;height:50px;background:rgba(255,255,255,.95);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 12px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,1);cursor:grab;transition:box-shadow .15s;z-index:2;">
-        <span class="material-symbols-outlined" style="font-size:22px;color:#8f0f1f;">double_arrow</span>
-      </div>
-      <!-- success overlay -->
-      <div id="sto-success" style="position:absolute;inset:0;background:linear-gradient(135deg,#8f0f1f,#d6283a);border-radius:50px;display:flex;align-items:center;justify-content:center;gap:8px;opacity:0;pointer-events:none;transition:opacity .25s;">
-        <span class="material-symbols-outlined fill-icon" style="font-size:22px;color:#fff;">check_circle</span>
-        <span style="font-size:15px;font-weight:800;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;">Placing Order…</span>
-      </div>
+  <div id="cart-continue-bar" class="co-bar">
+    <div class="co-bar-in">
+      <div><div class="co-small" id="cart-bar-count">Total amount</div><div class="co-amt" id="cart-bar-total">₹0.00</div></div>
+      <button type="button" class="co-btn" onclick="goToPayment()">Continue</button>
     </div>
   </div>
 
-  <!-- Desktop / tablet Place Order button (shown on ≥768 px) -->
-  <div id="cart-slide-pay-desktop">
-    <button id="cart-desktop-btn" onclick="placeOrder()">
-      <span class="material-symbols-outlined" style="font-size:22px;">shopping_bag</span>
-      Place Order &nbsp;·&nbsp; <span id="desktop-pay-total">₹0</span>
-    </button>
-  </div>
-
-  <script>
-  (function initSlideToOrder(){
-    function setup(){
-      var track=document.getElementById('sto-track');
-      var thumb=document.getElementById('sto-thumb');
-      var success=document.getElementById('sto-success');
-      var label=document.getElementById('sto-label');
-      if(!track||!thumb)return;
-      var dragging=false, startX=0, curX=0, maxX=0;
-
-      function getMax(){ return track.offsetWidth - thumb.offsetWidth - 8; }
-
-      function setX(x){
-        x=Math.max(0,Math.min(x,getMax()));
-        curX=x;
-        thumb.style.left=(4+x)+'px';
-        // fade label as thumb advances
-        var prog=x/getMax();
-        label.style.opacity=Math.max(0,1-prog*2);
-      }
-
-      function onStart(e){
-        dragging=true;
-        startX=(e.touches?e.touches[0].clientX:e.clientX)-curX;
-        thumb.style.cursor='grabbing';
-        thumb.style.transition='none';
-        e.preventDefault();
-      }
-      function onMove(e){
-        if(!dragging)return;
-        var cx=(e.touches?e.touches[0].clientX:e.clientX)-startX;
-        setX(cx);
-        e.preventDefault();
-      }
-      var fired=false;
-
-      function onEnd(e){
-        if(!dragging)return;
-        dragging=false;
-        thumb.style.cursor='grab';
-        var prog=curX/getMax();
-        if(prog>=0.85){
-          if(fired)return; // already swiped — block any second trigger
-          fired=true;
-          // success — trigger order immediately; keep "Placing Order…" visible
-          // until placeOrder() itself calls window._resetSlideToOrder() on success or error
-          setX(getMax());
-          success.style.opacity='1';
-          success.style.pointerEvents='none'; // keep overlay non-interactive so it can't be tapped again
-          track.style.pointerEvents='none';   // freeze entire track until reset
-          showToast('Placing your order…');
-          placeOrder();
-        } else {
-          // snap back
-          thumb.style.transition='left .3s cubic-bezier(.4,0,.2,1)';
-          label.style.transition='opacity .3s';
-          setX(0);
-          setTimeout(function(){
-            thumb.style.transition='none';
-            label.style.transition='none';
-          },320);
-        }
-      }
-
-      function resetSlider(){
-        fired=false;
-        track.style.pointerEvents='';
-        success.style.opacity='0';
-        success.style.pointerEvents='none';
-        thumb.style.transition='left .3s cubic-bezier(.4,0,.2,1)';
-        label.style.transition='opacity .3s';
-        setX(0);
-        label.style.opacity='1';
-        setTimeout(function(){
-          thumb.style.transition='none';
-          label.style.transition='none';
-        },320);
-      }
-
-      thumb.addEventListener('mousedown',onStart);
-      thumb.addEventListener('touchstart',onStart,{passive:false});
-      document.addEventListener('mousemove',onMove);
-      document.addEventListener('touchmove',onMove,{passive:false});
-      document.addEventListener('mouseup',onEnd);
-      document.addEventListener('touchend',onEnd);
-
-      // expose reset for after order placed
-      window._resetSlideToOrder=resetSlider;
-    }
-    // wait for DOM
-    if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',setup);
-    else setup();
-  })();
-  </script>
-
   <div class="bottom-spacer md:hidden"></div>
+</div>
+
+<!-- PAGE: PAYMENT -->
+<div id="page-payment" class="page" style="background:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 64px);">
+  <div class="co-wrap py">
+    <button type="button" class="py-back" onclick="nav('cart')">← Back <span lang="ml">തിരികെ</span></button>
+    <h1>How will you pay?<span lang="ml">എങ്ങനെ പണം നൽകും?</span></h1>
+    <label class="py-opt"><input type="radio" name="co-pay" value="upi" onchange="renderPayment()">
+      <span class="material-symbols-outlined">qr_code_2</span>
+      <span><b>Pay now by QR</b><small lang="ml">QR സ്കാൻ ചെയ്ത് ഇപ്പോൾ അടയ്ക്കാം</small></span></label>
+    <label class="py-opt"><input type="radio" name="co-pay" value="cash" onchange="renderPayment()">
+      <span class="material-symbols-outlined">payments</span>
+      <span><b>Pay cash at the store</b><small lang="ml">കടയിൽ വന്ന് പണം നൽകാം</small></span></label>
+    <div id="co-qr-box" class="py-qr" hidden>
+      <p>Pay exactly<span lang="ml">ഈ തുക അടയ്ക്കുക</span></p>
+      <div class="py-amt" id="co-qr-amt"></div>
+      <div id="co-qr"></div>
+      <p>J R FASHIONS</p>
+      <ol>
+        <li>Open a payment app on your phone<span lang="ml">ഫോണിലെ പേയ്മെന്റ് ആപ്പ് തുറക്കുക</span></li>
+        <li>Scan this QR and pay<span lang="ml">ഈ QR സ്കാൻ ചെയ്ത് പണം അടയ്ക്കുക</span></li>
+        <li>Then press the red button below<span lang="ml">ശേഷം താഴെയുള്ള ചുവന്ന ബട്ടൺ അമർത്തുക</span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="co-bar">
+    <div class="co-bar-in">
+      <div><div class="co-small">Total <span lang="ml">ആകെ</span></div><div class="co-amt" id="pay-bar-total">₹0.00</div></div>
+      <button type="button" id="co-place" class="co-btn" onclick="placeOrder()" hidden>Place Order</button>
+    </div>
+  </div>
 </div>
 
 <!-- PAGE: ORDERS -->
@@ -4030,13 +3975,14 @@ function updateCartBadge() {
   const total=cart.reduce((s,c)=>s+c.qty,0);
   ['cart-badge'].forEach(id=>{const el=document.getElementById(id);if(!el)return;el.textContent=total;el.classList.toggle('hidden',total===0);});
   updateFloatingCart();
+  if(currentPage==='payment')renderPayment();
 }
 
 function updateFloatingCart() {
   const bar = document.getElementById('floating-cart-bar');
   if (!bar) return;
   const total = cart.reduce((s,c)=>s+c.qty,0);
-  const hiddenPages = ['cart','profile','orders'];
+  const hiddenPages = ['cart','payment','profile','orders'];
   const shouldShow = total > 0 && !hiddenPages.includes(currentPage);
   bar.classList.toggle('hidden', !shouldShow);
   if (!shouldShow) return;
@@ -4072,8 +4018,8 @@ function updateFloatingCart() {
 function renderCart() {
   const list=document.getElementById('cart-items-list'), empty=document.getElementById('cart-empty'); if(!list)return;
   const detailsSec=document.getElementById('cart-details-section');
-  const slidePay=document.getElementById('cart-slide-pay');
-  const deskPay=document.getElementById('cart-slide-pay-desktop');
+  const slidePay=document.getElementById('cart-continue-bar');
+  const deskPay=null;
   const headerSub=document.getElementById('cart-header-sub');
   if(cart.length===0){
     list.innerHTML='';
@@ -4139,10 +4085,7 @@ function updateSummary() {
   const total=Math.max(0,sub-disc);
   document.getElementById('summary-sub').textContent='₹'+sub.toFixed(2);
   document.getElementById('summary-total').textContent='₹'+total.toFixed(2);
-  const slideTotal=document.getElementById('slide-pay-total');
-  if(slideTotal)slideTotal.textContent='₹'+Math.round(total);
-  const deskTotal=document.getElementById('desktop-pay-total');
-  if(deskTotal)deskTotal.textContent='₹'+Math.round(total);
+  document.getElementById('cart-bar-total').textContent='₹'+total.toFixed(2);
   const dr=document.getElementById('discount-row');
   if(dr){dr.style.display=disc>0?'flex':'none';document.getElementById('summary-disc').textContent='-Rs.'+disc.toFixed(2);}
 }
@@ -4191,6 +4134,41 @@ async function applyPromo(code) {
   }catch(e){setMsg('Error checking promo. Try again.','#ba1a1a');}
 }
 
+function cartTotal(){
+  const sub=cart.reduce((s,c)=>s+c.price*c.qty,0);
+  let disc=0;
+  if(activePromo){disc=activePromo.type==='percent'?sub*(activePromo.value/100):Math.min(activePromo.value,sub);}
+  return Math.max(0,sub-disc);
+}
+function goToPayment(){
+  if(!cart.length){showToast('Add items to cart first!');return;}
+  if(!window._currentUser){pendingAction=goToPayment;openAuth('Sign in to place your order');return;}
+  if(!document.getElementById('d-name').value.trim()){showToast('Please enter your name');return;}
+  if(!document.getElementById('d-phone').value.trim()){showToast('Please enter your phone number');return;}
+  document.querySelectorAll('input[name="co-pay"]').forEach(r=>r.checked=false);
+  nav('payment');
+}
+let _qrUrl='';
+function renderPayment(){
+  if(!cart.length){nav('cart');return;}
+  const amt=cartTotal().toFixed(2);
+  const mode=document.querySelector('input[name="co-pay"]:checked')?.value;
+  document.getElementById('pay-bar-total').textContent='₹'+amt;
+  document.getElementById('co-place').hidden=!mode;
+  document.getElementById('co-place').textContent=mode==='upi'?'I have paid · Place Order':'Place Order';
+  const upi=mode==='upi'&&Number(amt)>0;
+  document.getElementById('co-qr-box').hidden=!upi;
+  if(!upi)return;
+  document.getElementById('co-qr-amt').textContent='₹'+amt;
+  const url='upi://pay?pa=jrfashions26qr@fbl&pn=J%20R%20FASHIONS&am='+amt+'&cu=INR';
+  if(url===_qrUrl)return;
+  const box=document.getElementById('co-qr');
+  if(!window.QRCode){box.textContent='QR could not load. Check your connection or choose cash on pickup.';return;}
+  box.innerHTML='';
+  new QRCode(box,{text:url,width:200,height:200,correctLevel:QRCode.CorrectLevel.M});
+  _qrUrl=url;
+}
+
 // ─────────────── PLACE ORDER ───────────────
 let _orderInFlight = false;
 async function placeOrder() {
@@ -4202,7 +4180,7 @@ async function placeOrder() {
   const name=document.getElementById('d-name')?.value.trim();
   const phone=document.getElementById('d-phone')?.value.trim();
   const notes=document.getElementById('d-notes')?.value.trim()||'';
-  const payment='Cash on Pickup';
+  const payment=document.querySelector('input[name="co-pay"]:checked')?.value==='upi'?'UPI (verify payment)':'Cash on Pickup';
 
   // Always store pickup for this store
   const pickupMode=true;
@@ -4215,8 +4193,8 @@ async function placeOrder() {
     pickupLocationName=roomDeliverySettings.pickupLocation||'Store Counter';
   }
 
-  if(!name){showToast('Please enter your name');return;}
-  if(!phone){showToast('Please enter your phone number');return;}
+  if(!name){_orderInFlight=false;showToast('Please enter your name');nav('cart');return;}
+  if(!phone){_orderInFlight=false;showToast('Please enter your phone number');nav('cart');return;}
 
   const sub=cart.reduce((s,c)=>s+c.price*c.qty,0);
   let disc=0;
@@ -4226,7 +4204,7 @@ async function placeOrder() {
   const user=window._currentUser;
 
   // Disable button
-  const placeBtn=document.querySelector('[onclick="placeOrder()"]');
+  const placeBtn=document.getElementById('co-place');
   if(placeBtn){placeBtn.disabled=true;placeBtn.textContent='Placing Order...';}
 
   const{db,collection,doc,runTransaction,setDoc,updateDoc,serverTimestamp,arrayUnion}=window._fb;
@@ -5062,6 +5040,7 @@ window.addEventListener('popstate', function(e) {
     if (target === 'categories') renderCategoriesPage();
     if (target === 'catdetail')  renderCatDetail();
     if (target === 'cart')       { renderCart(); fillCartDelivery(); updatePickupModeUI(); }
+    if (target === 'payment')    renderPayment();
     if (target === 'orders')     renderOrders();
     if (target === 'profile')    renderProfile();
     if (typeof updateFloatingCart === 'function') updateFloatingCart();
@@ -5276,6 +5255,7 @@ function nav(page) {
   if (page === 'categories') renderCategoriesPage();
   if (page === 'catdetail')  renderCatDetail();
   if (page === 'cart')       { renderCart(); fillCartDelivery(); updatePickupModeUI(); }
+  if (page === 'payment')    renderPayment();
   if (page === 'orders')     renderOrders();
   if (page === 'profile')    renderProfile();
 
