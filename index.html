@@ -2062,6 +2062,8 @@ body { background: var(--prem-bg) !important; }
 .py-qr ol{list-style:none;counter-reset:s;text-align:left;margin:16px 0 0;padding:16px;border-top:1px dashed #e4d5d5;font-size:13px;font-weight:600;}
 .py-qr li{counter-increment:s;display:grid;grid-template-columns:26px 1fr;column-gap:10px;margin-bottom:12px;}
 .py-qr li::before{content:counter(s);grid-row:span 2;width:26px;height:26px;border-radius:50%;background:#fbeeee;color:#8f0f1f;font-weight:800;display:flex;align-items:center;justify-content:center;}
+.py-qr .co-btn{display:block;width:calc(100% - 32px);margin:0 16px 16px;line-height:1.35;}
+.py .py-qr .co-btn span[lang="ml"]{color:#ffd9d9;}
 .py+.co-bar{border-radius:20px 20px 0 0;border:0;box-shadow:0 -6px 24px rgba(60,20,25,.1);}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -2594,7 +2596,7 @@ body { background: var(--prem-bg) !important; }
     <label class="py-opt"><input type="radio" name="co-pay" value="upi" onchange="renderPayment()">
       <span class="material-symbols-outlined">qr_code_2</span>
       <span><b>Pay now by QR</b><small lang="ml">QR സ്കാൻ ചെയ്ത് ഇപ്പോൾ അടയ്ക്കാം</small></span></label>
-    <label class="py-opt"><input type="radio" name="co-pay" value="cash" onchange="renderPayment()">
+    <label class="py-opt"><input type="radio" name="co-pay" value="cash" onchange="renderPayment();placeOrder()">
       <span class="material-symbols-outlined">payments</span>
       <span><b>Pay cash at the store</b><small lang="ml">കടയിൽ വന്ന് പണം നൽകാം</small></span></label>
     <div id="co-qr-box" class="py-qr" hidden>
@@ -2607,12 +2609,12 @@ body { background: var(--prem-bg) !important; }
         <li>Scan this QR and pay<span lang="ml">ഈ QR സ്കാൻ ചെയ്ത് പണം അടയ്ക്കുക</span></li>
         <li>Then press the red button below<span lang="ml">ശേഷം താഴെയുള്ള ചുവന്ന ബട്ടൺ അമർത്തുക</span></li>
       </ol>
+      <button type="button" id="co-place" class="co-btn" onclick="placeOrder()">I have paid<span lang="ml">ഞാൻ പണം അടച്ചു</span></button>
     </div>
   </div>
   <div class="co-bar">
     <div class="co-bar-in">
       <div><div class="co-small">Total <span lang="ml">ആകെ</span></div><div class="co-amt" id="pay-bar-total">₹0.00</div></div>
-      <button type="button" id="co-place" class="co-btn" onclick="placeOrder()" hidden>Place Order</button>
     </div>
   </div>
 </div>
@@ -4182,8 +4184,6 @@ function renderPayment(){
   const amt=cartTotal().toFixed(2);
   const mode=document.querySelector('input[name="co-pay"]:checked')?.value;
   document.getElementById('pay-bar-total').textContent='₹'+amt;
-  document.getElementById('co-place').hidden=!mode;
-  document.getElementById('co-place').textContent=mode==='upi'?'I have paid · Place Order':'Place Order';
   const upi=mode==='upi'&&Number(amt)>0;
   document.getElementById('co-qr-box').hidden=!upi;
   if(!upi)return;
@@ -4234,6 +4234,8 @@ async function placeOrder() {
   // Disable button
   const placeBtn=document.getElementById('co-place');
   if(placeBtn){placeBtn.disabled=true;placeBtn.textContent='Placing Order...';}
+  document.querySelectorAll('input[name="co-pay"]').forEach(r=>r.disabled=true);
+  if(payment==='Cash on Pickup')showToast('Placing Order...');
 
   const{db,collection,doc,runTransaction,setDoc,updateDoc,serverTimestamp,arrayUnion}=window._fb;
 
@@ -4342,7 +4344,9 @@ async function placeOrder() {
     // Show the specific stock error to customer (e.g. "Lays is now out of stock.")
     showToast(e.message||'Error placing order. Please try again.');
     _orderInFlight = false;
-    if(placeBtn){placeBtn.disabled=false;placeBtn.textContent='Place Order';}
+    if(placeBtn){placeBtn.disabled=false;placeBtn.innerHTML='I have paid<span lang="ml">ഞാൻ പണം അടച്ചു</span>';}
+    // Untick cash so the customer can tap it again to retry
+    document.querySelectorAll('input[name="co-pay"]').forEach(r=>{r.disabled=false;if(r.value==='cash')r.checked=false;});
     if(window._resetSlideToOrder)window._resetSlideToOrder();
     return;
   }
@@ -4409,7 +4413,8 @@ async function placeOrder() {
   // Reset slider, cart and UI after popup is visible
   _orderInFlight = false;
   if(window._resetSlideToOrder)window._resetSlideToOrder();
-  if(placeBtn){placeBtn.disabled=false;placeBtn.textContent='Place Order';}
+  if(placeBtn){placeBtn.disabled=false;placeBtn.innerHTML='I have paid<span lang="ml">ഞാൻ പണം അടച്ചു</span>';}
+  document.querySelectorAll('input[name="co-pay"]').forEach(r=>r.disabled=false);
   cart=[];activePromo=null;updateCartBadge();renderCart();
   document.getElementById('delivery-autofill-badge')?.classList.add('hidden');
   const pmsg=document.getElementById('promo-msg');if(pmsg)pmsg.classList.add('hidden');
